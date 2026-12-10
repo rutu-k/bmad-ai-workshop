@@ -12,10 +12,10 @@ jobs:
         run: |
           set -euo pipefail
           BR="${GITHUB_HEAD_REF}"
-          [[ "$BR" =~ ^stage/([0-9]{3})-(stories|spec|plan|impl|tests|review|docs|scaffold)$ ]] || { echo "Bad branch name: $BR"; exit 1; }
+          [[ "$BR" =~ ^stage/([0-9]{3})-(intent|stories|spec|plan|impl|tests|review|docs|scaffold)(-fix[0-9]+)?$ ]] || { echo "Bad branch name: $BR"; exit 1; }
           ID="${BASH_REMATCH[1]}"; STAGE="${BASH_REMATCH[2]}"
           case "$STAGE" in
-            stories) DIR="stories/";; spec) DIR="specs/";; plan) DIR="plans/";;
+            intent) DIR="intents/";; stories) DIR="stories/";; spec) DIR="specs/";; plan) DIR="plans/";;
             impl) DIR="terraform/";; tests) DIR="tests/";; review) DIR="reviews/";;
             docs) DIR="docs/";; scaffold) exit 0;;
           esac
