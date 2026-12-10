@@ -1,9 +1,9 @@
 ---
 id: "001"
 type: plan
-status: draft
+status: ready-for-dev
 source: specs/001-eks-cluster.md
-approved_by: ""
+approved_by: "Ruturaj"
 ---
 # Plan 001: Terraform architecture and implementation plan for the EKS cluster
 
