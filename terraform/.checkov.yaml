@@ -1,0 +1,13 @@
+framework: terraform
+download-external-modules: true
+compact: true
+skip-check:
+  # Retention is a cost/compliance variable (D6); default 30 days, operators can raise it via log_retention_days.
+  - CKV_AWS_338
+  # Modules are pinned to exact registry versions (NFR-02); commit-hash pinning is not used for registry modules, and .terraform.lock.hcl pins providers.
+  - CKV_TF_1
+  # Graph-resolution false positives inside pinned external modules; they appear only in the Linux CI container, not on macOS.
+  # CKV2_AWS_12: vpc.tf sets manage_default_security_group = true with empty ingress/egress, so the default SG is restricted.
+  - CKV2_AWS_12
+  # CKV2_AWS_5: the EKS module's node security group is attached to the managed node groups inside the module.
+  - CKV2_AWS_5

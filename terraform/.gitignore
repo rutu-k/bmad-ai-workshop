@@ -1,0 +1,10 @@
+.terraform/
+.external_modules/
+*.tfstate
+*.tfstate.*
+*.tfplan
+terraform.tfvars
+crash.log
+plan.out
+*.tfvars
+!terraform.tfvars.example

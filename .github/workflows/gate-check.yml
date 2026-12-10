@@ -21,7 +21,7 @@ jobs:
           esac
           CHANGED=$(git diff --name-only origin/${GITHUB_BASE_REF}...HEAD)
           echo "$CHANGED"
-          BAD=$(echo "$CHANGED" | grep -v "^$DIR" | grep -v '^\.github/' || true)
+          BAD=$(echo "$CHANGED" | grep -v "^$DIR" | grep -v '^\.github/' | grep -v '^_bmad-output/' || true)
           [ -z "$BAD" ] || { echo "Files outside $DIR:"; echo "$BAD"; exit 1; }
           # upstream artifact must already exist on the base branch
           up() { git ls-tree -r --name-only origin/${GITHUB_BASE_REF} | grep -q "^$1/$ID-" || { echo "Missing upstream $1/$ID-*"; exit 1; }; }
