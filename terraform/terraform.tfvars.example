@@ -1,0 +1,22 @@
+# Placeholder values only. Copy to terraform.tfvars and replace every REPLACE-ME value.
+# Account IDs below are AWS documentation placeholders (123456789012).
+
+region       = "ap-south-1"
+cluster_name = "eks-example"
+environment  = "sandbox"
+project      = "eks-platform"
+
+# Documentation range (RFC 5737). Replace with your operator CIDRs.
+public_access_cidrs = ["203.0.113.10/32"]
+
+cluster_admin_principal_arns = [
+  "arn:aws:iam::123456789012:role/REPLACE-ME-cluster-admin",
+]
+
+kms_key_administrators = [
+  "arn:aws:iam::123456789012:role/REPLACE-ME-kms-admin",
+]
+
+tags = {
+  Owner = "REPLACE-ME"
+}

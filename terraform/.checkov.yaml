@@ -1,0 +1,8 @@
+framework: terraform
+download-external-modules: true
+compact: true
+skip-check:
+  # Retention is a cost/compliance variable (D6); default 30 days, operators can raise it via log_retention_days.
+  - CKV_AWS_338
+  # Modules are pinned to exact registry versions (NFR-02); commit-hash pinning is not used for registry modules, and .terraform.lock.hcl pins providers.
+  - CKV_TF_1
