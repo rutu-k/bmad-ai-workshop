@@ -1,0 +1,55 @@
+name: terraform-ci
+on:
+  pull_request:
+    branches: [feature-bmad, main]
+    paths: ['terraform/**', 'tests/**']
+jobs:
+  terratest:
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: fake
+      AWS_SECRET_ACCESS_KEY: fake
+      AWS_EC2_METADATA_DISABLED: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect Go tests
+        id: has
+        run: |
+          if [ -f tests/terratest/go.mod ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "No tests/terratest yet - skipping"; fi
+      - uses: hashicorp/setup-terraform@v3
+        if: steps.has.outputs.ok == 'true'
+        with: { terraform_version: 1.9.8, terraform_wrapper: false }
+      - uses: actions/setup-go@v5
+        if: steps.has.outputs.ok == 'true'
+        with: { go-version: '1.22', cache-dependency-path: tests/terratest/go.sum }
+      - name: Guard - plan-only
+        if: steps.has.outputs.ok == 'true'
+        run: "! grep -RnE 'InitAndApply|terraform\\.Apply|ApplyAndIdempotent|Destroy' tests/terratest --include=*.go"
+      - name: Terratest (plan-only, fake creds)
+        if: steps.has.outputs.ok == 'true'
+        working-directory: tests/terratest
+        run: go test -v -timeout 20m ./...
+  tf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect Terraform code
+        id: has
+        run: |
+          if ls terraform/*.tf >/dev/null 2>&1; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "No terraform/*.tf yet - skipping"; fi
+      - uses: hashicorp/setup-terraform@v3
+        if: steps.has.outputs.ok == 'true'
+        with: { terraform_version: 1.9.8 }
+      - uses: terraform-linters/setup-tflint@v4
+        if: steps.has.outputs.ok == 'true'
+      - name: fmt, validate, tflint
+        if: steps.has.outputs.ok == 'true'
+        working-directory: terraform
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false
+          terraform validate
+          tflint --init && tflint
+      - uses: bridgecrewio/checkov-action@v12
+        if: steps.has.outputs.ok == 'true'
+        with: { directory: terraform, framework: terraform, soft_fail: false }

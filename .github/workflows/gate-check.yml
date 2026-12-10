@@ -1,0 +1,38 @@
+name: gate-check
+on:
+  pull_request:
+    branches: [feature-bmad]
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Branch name and folder match
+        run: |
+          set -euo pipefail
+          BR="${GITHUB_HEAD_REF}"
+          [[ "$BR" =~ ^stage/([0-9]{3})-(stories|spec|plan|impl|tests|review|docs|scaffold)$ ]] || { echo "Bad branch name: $BR"; exit 1; }
+          ID="${BASH_REMATCH[1]}"; STAGE="${BASH_REMATCH[2]}"
+          case "$STAGE" in
+            stories) DIR="stories/";; spec) DIR="specs/";; plan) DIR="plans/";;
+            impl) DIR="terraform/";; tests) DIR="tests/";; review) DIR="reviews/";;
+            docs) DIR="docs/";; scaffold) exit 0;;
+          esac
+          CHANGED=$(git diff --name-only origin/${GITHUB_BASE_REF}...HEAD)
+          echo "$CHANGED"
+          BAD=$(echo "$CHANGED" | grep -v "^$DIR" | grep -v '^\.github/' || true)
+          [ -z "$BAD" ] || { echo "Files outside $DIR:"; echo "$BAD"; exit 1; }
+          # upstream artifact must already exist on the base branch
+          up() { git ls-tree -r --name-only origin/${GITHUB_BASE_REF} | grep -q "^$1/$ID-" || { echo "Missing upstream $1/$ID-*"; exit 1; }; }
+          case "$STAGE" in
+            stories) up intents;; spec) up stories;; plan) up specs;;
+            impl) up plans;; tests) up terraform || true; up plans;;
+            review) up tests;; docs) up reviews;;
+          esac
+      - name: Front-matter present on new markdown artifacts
+        run: |
+          for f in $(git diff --name-only --diff-filter=A origin/${GITHUB_BASE_REF}...HEAD | grep -E '^(stories|specs|plans|reviews)/.*\.md$'); do
+            head -1 "$f" | grep -q '^---$' || { echo "$f missing front-matter"; exit 1; }
+            grep -qE '^id:' "$f" || { echo "$f missing id"; exit 1; }
+          done
