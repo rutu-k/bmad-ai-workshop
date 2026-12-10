@@ -1,0 +1,37 @@
+name: terraform-ci
+on:
+  pull_request:
+    branches: [feature-bmad, main]
+    paths: ['terraform/**', 'tests/**']
+jobs:
+  terratest:
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: fake
+      AWS_SECRET_ACCESS_KEY: fake
+      AWS_EC2_METADATA_DISABLED: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: 1.9.8, terraform_wrapper: false }
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.22', cache-dependency-path: tests/terratest/go.sum }
+      - name: Guard - plan-only
+        run: "! grep -RnE 'InitAndApply|terraform\\.Apply|ApplyAndIdempotent|Destroy' tests/terratest --include=*.go"
+      - name: Terratest (plan-only, fake creds)
+        working-directory: tests/terratest
+        run: go test -v -timeout 20m ./...
+  tf:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: terraform } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: 1.9.8 }
+      - uses: terraform-linters/setup-tflint@v4
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate
+      - run: tflint --init && tflint
+      - uses: bridgecrewio/checkov-action@v12
+        with: { directory: terraform, framework: terraform, soft_fail: false }
